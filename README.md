@@ -1,0 +1,2 @@
+# jakubgierek.pl
+
