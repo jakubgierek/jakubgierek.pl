@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { useLang } from '../i18n/LanguageContext.jsx';
 import { ui } from '../i18n/ui.js';
 import { useGithub } from '../hooks/useGithub.js';
@@ -108,6 +110,14 @@ function monthLabels(weeks, lang) {
 function Calendar({ calendar }) {
   const { t, lang } = useLang();
   const months = monthLabels(calendar.weeks, lang);
+  const scrollRef = useRef(null);
+
+  // na wąskim ekranie kalendarz się przewija — pokaż od razu najnowsze tygodnie
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [calendar]);
+
   return (
     <Reveal className="gh-card gh-calendar" delay={1}>
       <div className="gh-card-head">
@@ -117,7 +127,7 @@ function Calendar({ calendar }) {
         </span>
       </div>
 
-      <div className="gh-heatmap-scroll">
+      <div className="gh-heatmap-scroll" ref={scrollRef}>
         <div className="gh-heatmap-inner">
           <div className="gh-months" aria-hidden="true">
             {months.map((label, i) => (

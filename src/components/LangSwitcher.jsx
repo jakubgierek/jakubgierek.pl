@@ -6,8 +6,29 @@ const LANGUAGES = [
   { code: 'en', flag: '/assets/lang/en.png', label: 'EN' },
 ];
 
-export default function LangSwitcher() {
+// variant="float"  — pływające przyciski w lewym dolnym rogu (komputer)
+// variant="inline" — mały przełącznik w górnym pasku (telefon)
+export default function LangSwitcher({ variant = 'float' }) {
   const { lang, setLang, t } = useLang();
+
+  if (variant === 'inline') {
+    return (
+      <div className="lang-inline" role="group" aria-label="Język / Language">
+        {LANGUAGES.map((l) => (
+          <button
+            key={l.code}
+            type="button"
+            className={`lang-inline-btn${lang === l.code ? ' active' : ''}`}
+            aria-label={t(ui.lang[l.code])}
+            aria-pressed={lang === l.code}
+            onClick={() => setLang(l.code)}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="lang-float">

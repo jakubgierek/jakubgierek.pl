@@ -462,3 +462,115 @@ button:focus-visible {
   .floating-cv-btn { animation: none; }
   .gh-skeleton::after { animation: none; }
 }
+
+/* ============================================================
+   TELEFONY I DOTYK
+   ============================================================ */
+
+/* --- slider projektów: zwykłe przewijanie poziome (palcem albo strzałkami) --- */
+.projects-slider {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 16px 0 14px; /* miejsce na uniesienie karty przy najechaniu */
+}
+
+.projects-slider::-webkit-scrollbar { display: none; }
+
+.project-card { scroll-snap-align: start; }
+
+.projects-nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* szerokości kart liczone od szerokości slidera (--slider-w ustawia JS) */
+@media (max-width: 1200px) {
+  .project-card { flex: 0 0 calc((var(--slider-w, 100%) - 28px) / 2); }
+}
+
+@media (max-width: 768px) {
+  .project-card { flex: 0 0 calc(var(--slider-w, 100%) * 0.86); }
+}
+
+/* --- przełącznik języka w górnym pasku (tylko telefon) --- */
+.lang-inline { display: none; }
+
+/* --- oś czasu: na dotyku nie ma "najechania", więc pokazujemy cały opis --- */
+@media (hover: none), (max-width: 980px) {
+  .timeline-content,
+  .timeline-content.can-expand:hover {
+    min-height: 0;
+    max-height: none;
+    padding-bottom: 24px;
+  }
+  .timeline-content p,
+  .timeline-content.can-expand:hover p {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .timeline-more { display: none; }
+}
+
+@media (max-width: 768px) {
+  /* pływające PL/EN zastępuje mały przełącznik w pasku u góry */
+  .lang-float { display: none; }
+
+  .lang-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    margin-right: -8px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(120, 170, 255, 0.22);
+    background: rgba(10, 14, 28, 0.75);
+  }
+
+  .lang-inline-btn {
+    min-width: 42px;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(219, 234, 254, 0.65);
+    font: 600 0.82rem 'Inter', sans-serif;
+    cursor: pointer;
+  }
+
+  .lang-inline-btn.active {
+    color: #ffffff;
+    background: linear-gradient(90deg, rgba(59, 130, 246, 0.4), rgba(129, 140, 248, 0.4));
+  }
+
+  /* "Pobierz CV" jako sama okrągła ikonka, żeby nie zasłaniała treści */
+  .floating-cv-btn {
+    right: 16px;
+    bottom: 16px;
+    padding: 7px;
+    gap: 0;
+  }
+
+  .floating-cv-btn .cv-btn-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .floating-cv-btn .cv-btn-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* stopka nie chowa się pod przyciskiem CV */
+  .footer-inner { padding-bottom: 84px; }
+}

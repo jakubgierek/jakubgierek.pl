@@ -4,6 +4,7 @@ import { useLang } from '../i18n/LanguageContext.jsx';
 import { ui } from '../i18n/ui.js';
 import { useScrolled } from '../hooks/useScrolled.js';
 import { TransitionLink } from './PageTransition.jsx';
+import LangSwitcher from './LangSwitcher.jsx';
 
 // links: [{ label, section: 'projekty' }] — kotwica na stronie głównej
 //        [{ label, to: '/kontakt' }]       — inna podstrona (z animacją przejścia)
@@ -19,6 +20,8 @@ export default function Topbar({ links, active }) {
         <TransitionLink to="/" className="nav-logo" onClick={close}>
           &lt;<span className="nav-logo-name">Jakub Gierek</span>/&gt;
         </TransitionLink>
+
+        <LangSwitcher variant="inline" />
 
         <button
           type="button"

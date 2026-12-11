@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { useLang } from '../i18n/LanguageContext.jsx';
 import { ui } from '../i18n/ui.js';
@@ -40,72 +40,47 @@ function ProjectCard({ project }) {
   );
 }
 
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Slider na zwykłym przewijaniu poziomym: palcem na telefonie, strzałkami lub touchpadem na komputerze
 export default function Projects() {
   const { t } = useLang();
   const sliderRef = useRef(null);
-  const trackRef = useRef(null);
-  const indexRef = useRef(0);
-  const animating = useRef(false);
-  const total = projects.length;
+  const [edges, setEdges] = useState({ atStart: true, atEnd: false });
 
-  const measure = useCallback(() => {
+  const updateEdges = useCallback(() => {
     const slider = sliderRef.current;
-    const track = trackRef.current;
-    const card = track?.querySelector('.project-card');
-    if (!slider || !card) return { step: 320, visible: 1 };
-    const styles = window.getComputedStyle(track);
-    const gap = parseInt(styles.columnGap || styles.gap || '28', 10) || 28;
-    const step = card.offsetWidth + gap;
-    // ile kart mieści się w całości (n kart zajmuje n*step - gap); +2px na zaokrąglenia szerokości
-    const visible = Math.max(1, Math.floor((slider.offsetWidth + gap + 2) / step));
-    return { step, visible };
+    if (!slider) return;
+    const max = slider.scrollWidth - slider.clientWidth;
+    setEdges({ atStart: slider.scrollLeft <= 2, atEnd: slider.scrollLeft >= max - 2 });
   }, []);
 
-  const apply = useCallback(
-    (animated) => {
-      const slider = sliderRef.current;
-      const track = trackRef.current;
-      if (!slider || !track) return;
-      slider.style.setProperty('--slider-w', `${slider.offsetWidth}px`);
-      const { step } = measure();
-      track.style.transition = animated ? 'transform 0.75s cubic-bezier(0.4, 0, 0.2, 1)' : 'none';
-      track.style.transform = `translateX(-${indexRef.current * step}px)`;
-    },
-    [measure],
-  );
-
-  const slideTo = (target) => {
-    if (animating.current) return;
-    const { visible } = measure();
-    const maxIndex = Math.max(0, total - visible);
-    const next = Math.max(0, Math.min(target, maxIndex));
-    if (next === indexRef.current) return;
-
-    animating.current = true;
-    indexRef.current = next;
-    apply(true);
-
-    const track = trackRef.current;
-    const done = (e) => {
-      if (e && e.propertyName !== 'transform') return;
-      track.removeEventListener('transitionend', done);
-      clearTimeout(fallback);
-      animating.current = false;
-    };
-    const fallback = setTimeout(done, 900);
-    track.addEventListener('transitionend', done);
-  };
-
   useLayoutEffect(() => {
-    apply(false);
-    const onResize = () => {
-      const { visible } = measure();
-      indexRef.current = Math.min(indexRef.current, Math.max(0, total - visible));
-      apply(false);
+    const slider = sliderRef.current;
+    if (!slider) return undefined;
+    // szerokość kart liczona jest w CSS od --slider-w
+    const syncWidth = () => {
+      slider.style.setProperty('--slider-w', `${slider.clientWidth}px`);
+      updateEdges();
     };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [apply, measure, total]);
+    syncWidth();
+    const observer = new ResizeObserver(syncWidth);
+    observer.observe(slider);
+    slider.addEventListener('scroll', updateEdges, { passive: true });
+    return () => {
+      observer.disconnect();
+      slider.removeEventListener('scroll', updateEdges);
+    };
+  }, [updateEdges]);
+
+  const scrollByCard = (direction) => {
+    const slider = sliderRef.current;
+    const card = slider?.querySelector('.project-card');
+    if (!slider || !card) return;
+    const track = slider.firstElementChild;
+    const gap = parseInt(window.getComputedStyle(track).columnGap || '28', 10) || 28;
+    slider.scrollBy({ left: direction * (card.offsetWidth + gap), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  };
 
   return (
     <section className="projects-section pattern-solid" id="projekty">
@@ -119,14 +94,15 @@ export default function Projects() {
             type="button"
             className="projects-nav projects-nav-left"
             aria-label={t(ui.projects.prev)}
-            onClick={() => slideTo(indexRef.current - 1)}
+            disabled={edges.atStart}
+            onClick={() => scrollByCard(-1)}
           >
             &#8249;
           </button>
 
           <div className="projects-viewport">
             <div className="projects-slider" ref={sliderRef}>
-              <div className="projects-track" ref={trackRef}>
+              <div className="projects-track">
                 {projects.map((project, i) => (
                   <ProjectCard key={i} project={project} />
                 ))}
@@ -138,7 +114,8 @@ export default function Projects() {
             type="button"
             className="projects-nav projects-nav-right"
             aria-label={t(ui.projects.next)}
-            onClick={() => slideTo(indexRef.current + 1)}
+            disabled={edges.atEnd}
+            onClick={() => scrollByCard(1)}
           >
             &#8250;
           </button>
